@@ -18,3 +18,8 @@ fintech-test-report.html
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Separate test database
+fintech-test.db
+fintech-test.db-shm
+fintech-test.db-wal

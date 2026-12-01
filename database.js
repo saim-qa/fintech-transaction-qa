@@ -2,7 +2,7 @@
 const Database = require('better-sqlite3');
 
 // Create or open our SQLite database
-const db = new Database('fintech.db');
+const db = new Database(process.env.DB_FILE || 'fintech.db');
 
 // Enable foreign key support
 db.pragma('foreign_keys = ON');
