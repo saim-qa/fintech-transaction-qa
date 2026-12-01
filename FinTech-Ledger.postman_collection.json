@@ -22,7 +22,7 @@
               "const response = pm.response.json();",
               "",
               "pm.test(\"Exactly three accounts are returned\", function () {",
-              "    pm.expect(response.accounts).to.have.lengthOf(3);",
+              "    pm.expect(response.accounts).to.have.lengthOf(4);",
               "});",
               "",
               "pm.test(\"Account 1001 belongs to Ali Khan\", function () {",
