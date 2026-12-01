@@ -1,0 +1,1184 @@
+{
+  "info": {
+    "_postman_id": "6295634c-8cda-4b1a-bad2-89344a244e29",
+    "name": "FinTech Ledger",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60308707",
+    "_collection_link": "https://go.postman.co/collection/60308707-6295634c-8cda-4b1a-bad2-89344a244e29?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Get All Accounts – Positive Test",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "",
+              "pm.test(\"Exactly three accounts are returned\", function () {",
+              "    pm.expect(response.accounts).to.have.lengthOf(3);",
+              "});",
+              "",
+              "pm.test(\"Account 1001 belongs to Ali Khan\", function () {",
+              "    const ali = response.accounts.find(account => account.accountId === \"1001\");",
+              "",
+              "    pm.expect(ali).to.exist;",
+              "    pm.expect(ali.customerName).to.eql(\"Ali Khan\");",
+              "});",
+              "",
+              "pm.test(\"Account 1002 belongs to Sara Ahmed\", function () {",
+              "    const sara = response.accounts.find(account => account.accountId === \"1002\");",
+              "",
+              "    pm.expect(sara).to.exist;",
+              "    pm.expect(sara.customerName).to.eql(\"Sara Ahmed\");",
+              "});",
+              "",
+              "pm.test(\"BANK_CASH account exists\", function () {",
+              "    const bankCash = response.accounts.find(",
+              "        account => account.accountId === \"BANK_CASH\"",
+              "    );",
+              "",
+              "    pm.expect(bankCash).to.exist;",
+              "    pm.expect(bankCash.customerName).to.eql(\"Bank Cash Account\");",
+              "});",
+              "",
+              "pm.test(\"Both customer accounts use PKR currency\", function () {",
+              "    const customerAccounts = response.accounts.filter(",
+              "        account => account.accountId !== \"BANK_CASH\"",
+              "    );",
+              "",
+              "    customerAccounts.forEach(function (account) {",
+              "        pm.expect(account.currency).to.eql(\"PKR\");",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3000/api/accounts",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "accounts"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get Single Account – Valid ID",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "",
+              "pm.test(\"Correct account ID is returned\", function () {",
+              "    pm.expect(response.accountId).to.eql(\"1002\");",
+              "});",
+              "",
+              "pm.test(\"Correct customer name is returned\", function () {",
+              "    pm.expect(response.customerName).to.eql(\"Sara Ahmed\");",
+              "});",
+              "",
+              "pm.test(\"Account balance is a valid non-negative integer\", function () {",
+              "    pm.expect(response.balancePaisa).to.be.a(\"number\");",
+              "    pm.expect(response.balancePaisa).to.be.at.least(0);",
+              "    pm.expect(response.balancePaisa % 1).to.eql(0);",
+              "});",
+              "",
+              "pm.test(\"Currency is PKR\", function () {",
+              "    pm.expect(response.currency).to.eql(\"PKR\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3000/api/accounts/1002",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "accounts",
+            "1002"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get Single Account – Invalid ID",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 404\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "",
+              "pm.test(\"Error message is correct\", function () {",
+              "    pm.expect(response.error).to.eql(\"Account not found\");",
+              "});",
+              "",
+              "pm.test(\"Response does not contain account details\", function () {",
+              "    pm.expect(response.accountId).to.be.undefined;",
+              "    pm.expect(response.customerName).to.be.undefined;",
+              "    pm.expect(response.balancePaisa).to.be.undefined;",
+              "    pm.expect(response.currency).to.be.undefined;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3000/api/accounts/9999",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "accounts",
+            "9999"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Deposit Money – Positive Test",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "",
+              "pm.test(\"Deposit is successful\", function () {",
+              "    pm.expect(response.message).to.eql(\"Deposit successful\");",
+              "});",
+              "",
+              "pm.test(\"Correct account ID is returned\", function () {",
+              "    pm.expect(response.accountId).to.eql(\"1001\");",
+              "});",
+              "",
+              "pm.test(\"Correct deposit amount is returned\", function () {",
+              "    pm.expect(response.depositedAmountPaisa).to.eql(500000);",
+              "});",
+              "",
+              "pm.test(\"Account balance is updated correctly\", function () {",
+              "    pm.expect(response.newBalancePaisa).to.eql(9800000);",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "deposit-ali-002"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"amountPaisa\": 500000\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/accounts/1001/deposit",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "accounts",
+            "1001",
+            "deposit"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Withdraw Money – Positive Test",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "",
+              "pm.test(\"Withdrawal is successful\", function () {",
+              "    pm.expect(response.message).to.eql(\"Withdrawal successful\");",
+              "});",
+              "",
+              "pm.test(\"Correct account ID is returned\", function () {",
+              "    pm.expect(response.accountId).to.eql(\"1001\");",
+              "});",
+              "",
+              "pm.test(\"Correct withdrawal amount is returned\", function () {",
+              "    pm.expect(response.withdrawnAmountPaisa).to.eql(200000);",
+              "});",
+              "",
+              "pm.test(\"Account balance is updated correctly\", function () {",
+              "    pm.expect(response.newBalancePaisa).to.eql(9600000);",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "withdraw-ali-002"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"amountPaisa\": 200000\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/accounts/1001/withdraw",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "accounts",
+            "1001",
+            "withdraw"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get Balance – Before Failed Withdrawal",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "",
+              "pm.test(\"Correct account is returned\", function () {",
+              "    pm.expect(response.accountId).to.eql(\"1001\");",
+              "});",
+              "",
+              "pm.test(\"Account balance is captured\", function () {",
+              "    pm.expect(response.balancePaisa).to.be.a(\"number\");",
+              "    pm.expect(response.balancePaisa).to.be.at.least(0);",
+              "",
+              "    pm.collectionVariables.set(",
+              "        \"aliBalanceBeforeFailedWithdrawal\",",
+              "        response.balancePaisa",
+              "    );",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3000/api/accounts/1001",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "accounts",
+            "1001"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Withdraw Money – Insufficient Funds",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "",
+              "pm.test(\"Insufficient funds error is returned\", function () {",
+              "    pm.expect(response.error).to.eql(\"Insufficient funds\");",
+              "});",
+              "",
+              "pm.test(\"No successful withdrawal message is returned\", function () {",
+              "    pm.expect(response.message).to.be.undefined;",
+              "});",
+              "",
+              "pm.test(\"No new balance is returned\", function () {",
+              "    pm.expect(response.newBalancePaisa).to.be.undefined;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "withdraw-insufficient-001"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"amountPaisa\": 15000000\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/accounts/1001/withdraw",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "accounts",
+            "1001",
+            "withdraw"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Verify Balance – After Failed Withdrawal",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "",
+              "const balanceBefore = Number(",
+              "    pm.collectionVariables.get(\"aliBalanceBeforeFailedWithdrawal\")",
+              ");",
+              "",
+              "pm.test(\"Correct account is returned\", function () {",
+              "    pm.expect(response.accountId).to.eql(\"1001\");",
+              "});",
+              "",
+              "pm.test(\"Balance remains unchanged after failed withdrawal\", function () {",
+              "    pm.expect(response.balancePaisa).to.eql(balanceBefore);",
+              "});",
+              "",
+              "pm.test(\"Currency is PKR\", function () {",
+              "    pm.expect(response.currency).to.eql(\"PKR\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3000/api/accounts/1001",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "accounts",
+            "1001"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Withdraw Money – Zero Amount",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "",
+              "pm.test(\"Invalid amount error is returned\", function () {",
+              "    pm.expect(response.error).to.eql(",
+              "        \"Withdrawal amount must be a positive integer\"",
+              "    );",
+              "});",
+              "",
+              "pm.test(\"No successful withdrawal message is returned\", function () {",
+              "    pm.expect(response.message).to.be.undefined;",
+              "});",
+              "",
+              "pm.test(\"No new balance is returned\", function () {",
+              "    pm.expect(response.newBalancePaisa).to.be.undefined;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "withdraw-zero-001"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"amountPaisa\": 0\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/accounts/1001/withdraw",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "accounts",
+            "1001",
+            "withdraw"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Withdraw Money – Negative Amount",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "",
+              "pm.test(\"Invalid amount error is returned\", function () {",
+              "    pm.expect(response.error).to.eql(",
+              "        \"Withdrawal amount must be a positive integer\"",
+              "    );",
+              "});",
+              "",
+              "pm.test(\"No successful withdrawal message is returned\", function () {",
+              "    pm.expect(response.message).to.be.undefined;",
+              "});",
+              "",
+              "pm.test(\"No new balance is returned\", function () {",
+              "    pm.expect(response.newBalancePaisa).to.be.undefined;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "withdraw-negative-001"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"amountPaisa\": -100000\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/accounts/1001/withdraw",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "accounts",
+            "1001",
+            "withdraw"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Withdraw Money – Decimal Amount",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "",
+              "pm.test(\"Invalid amount error is returned\", function () {",
+              "    pm.expect(response.error).to.eql(",
+              "        \"Withdrawal amount must be a positive integer\"",
+              "    );",
+              "});",
+              "",
+              "pm.test(\"No successful withdrawal message is returned\", function () {",
+              "    pm.expect(response.message).to.be.undefined;",
+              "});",
+              "",
+              "pm.test(\"No new balance is returned\", function () {",
+              "    pm.expect(response.newBalancePaisa).to.be.undefined;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "withdraw-decimal-001"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"amountPaisa\": 1000.50\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/accounts/1001/withdraw",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "accounts",
+            "1001",
+            "withdraw"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Transfer Money – Positive Test",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "",
+              "pm.test(\"Transfer is successful\", function () {",
+              "    pm.expect(response.message).to.eql(\"Transfer successful\");",
+              "});",
+              "",
+              "pm.test(\"Correct sender account is returned\", function () {",
+              "    pm.expect(response.fromAccountId).to.eql(\"1001\");",
+              "});",
+              "",
+              "pm.test(\"Correct receiver account is returned\", function () {",
+              "    pm.expect(response.toAccountId).to.eql(\"1002\");",
+              "});",
+              "",
+              "pm.test(\"Correct transfer amount is returned\", function () {",
+              "    pm.expect(response.transferredAmountPaisa).to.eql(1000000);",
+              "});",
+              "",
+              "pm.test(\"Both account balances are updated correctly\", function () {",
+              "    pm.expect(response.senderNewBalancePaisa).to.eql(8600000);",
+              "    pm.expect(response.receiverNewBalancePaisa).to.eql(8100000);",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "transfer-ali-sara-002"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"fromAccountId\": \"1001\",\r\n    \"toAccountId\": \"1002\",\r\n    \"amountPaisa\": 1000000\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/transfers",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "transfers"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Transfer Money – Insufficient Funds",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "",
+              "pm.test(\"Insufficient funds error is returned\", function () {",
+              "    pm.expect(response.error).to.eql(\"Insufficient funds\");",
+              "});",
+              "",
+              "pm.test(\"No successful transfer message is returned\", function () {",
+              "    pm.expect(response.message).to.be.undefined;",
+              "});",
+              "",
+              "pm.test(\"No new account balances are returned\", function () {",
+              "    pm.expect(response.senderNewBalancePaisa).to.be.undefined;",
+              "    pm.expect(response.receiverNewBalancePaisa).to.be.undefined;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "transfer-insufficient-001"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"fromAccountId\": \"1001\",\r\n    \"toAccountId\": \"1002\",\r\n    \"amountPaisa\": 10000000\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/transfers",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "transfers"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Transfer Money – Invalid Receiver",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 404\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "",
+              "pm.test(\"Account not found error is returned\", function () {",
+              "    pm.expect(response.error).to.eql(",
+              "        \"Sender or receiver account not found\"",
+              "    );",
+              "});",
+              "",
+              "pm.test(\"No successful transfer message is returned\", function () {",
+              "    pm.expect(response.message).to.be.undefined;",
+              "});",
+              "",
+              "pm.test(\"No account balances are returned\", function () {",
+              "    pm.expect(response.senderNewBalancePaisa).to.be.undefined;",
+              "    pm.expect(response.receiverNewBalancePaisa).to.be.undefined;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "transfer-invalid-receiver-001"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"fromAccountId\": \"1001\",\r\n    \"toAccountId\": \"9999\",\r\n    \"amountPaisa\": 100000\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/transfers",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "transfers"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Transfer Money – Same Account",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "",
+              "pm.test(\"Same account error is returned\", function () {",
+              "    pm.expect(response.error).to.eql(",
+              "        \"Cannot transfer money to the same account\"",
+              "    );",
+              "});",
+              "",
+              "pm.test(\"No successful transfer message is returned\", function () {",
+              "    pm.expect(response.message).to.be.undefined;",
+              "});",
+              "",
+              "pm.test(\"No account balances are returned\", function () {",
+              "    pm.expect(response.senderNewBalancePaisa).to.be.undefined;",
+              "    pm.expect(response.receiverNewBalancePaisa).to.be.undefined;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "transfer-same-account-001"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"fromAccountId\": \"1001\",\r\n    \"toAccountId\": \"1001\",\r\n    \"amountPaisa\": 100000\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/transfers",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "transfers"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Deposit - Idempotency Test",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 409\", function () {",
+              "    pm.response.to.have.status(409);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "",
+              "pm.test(\"Idempotency conflict error is returned\", function () {",
+              "    pm.expect(response.error).to.eql(",
+              "        \"Idempotency key was already used for a different request\"",
+              "    );",
+              "});",
+              "",
+              "pm.test(\"No successful deposit message is returned\", function () {",
+              "    pm.expect(response.message).to.be.undefined;",
+              "});",
+              "",
+              "pm.test(\"No new balance is returned\", function () {",
+              "    pm.expect(response.newBalancePaisa).to.be.undefined;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "deposit-ali-001"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"amountPaisa\": 1000000\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/accounts/1001/deposit",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "accounts",
+            "1001",
+            "deposit"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Withdrawal - Idempotency Test",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 409\", function () {",
+              "    pm.response.to.have.status(409);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "",
+              "pm.test(\"Idempotency conflict error is returned\", function () {",
+              "    pm.expect(response.error).to.eql(",
+              "        \"Idempotency key was already used for a different request\"",
+              "    );",
+              "});",
+              "",
+              "pm.test(\"No successful withdrawal message is returned\", function () {",
+              "    pm.expect(response.message).to.be.undefined;",
+              "});",
+              "",
+              "pm.test(\"No new balance is returned\", function () {",
+              "    pm.expect(response.newBalancePaisa).to.be.undefined;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "withdraw-ali-001"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"amountPaisa\": 300000\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/accounts/1001/withdraw",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "accounts",
+            "1001",
+            "withdraw"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Transfer - Idempotency Test",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 409\", function () {",
+              "    pm.response.to.have.status(409);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "",
+              "pm.test(\"Idempotency conflict error is returned\", function () {",
+              "    pm.expect(response.error).to.eql(",
+              "        \"Idempotency key was already used for a different request\"",
+              "    );",
+              "});",
+              "",
+              "pm.test(\"No successful transfer message is returned\", function () {",
+              "    pm.expect(response.message).to.be.undefined;",
+              "});",
+              "",
+              "pm.test(\"No account balances are returned\", function () {",
+              "    pm.expect(response.senderNewBalancePaisa).to.be.undefined;",
+              "    pm.expect(response.receiverNewBalancePaisa).to.be.undefined;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "transfer-ali-sara-001"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"fromAccountId\": \"1001\",\r\n    \"toAccountId\": \"1002\",\r\n    \"amountPaisa\": 200000\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/transfers",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "transfers"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "aliBalanceBeforeFailedWithdrawal",
+      "value": ""
+    }
+  ]
+}
