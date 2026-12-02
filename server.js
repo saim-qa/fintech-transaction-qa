@@ -1,4 +1,3 @@
-
 const express = require('express');
 const db = require('./database');
 
@@ -140,7 +139,7 @@ app.get('/api/accounts/:accountId', (req, res) => {
 
 // Deposit money into a bank account with idempotency protection
 app.post('/api/accounts/:accountId/deposit', (req, res) => {
-    const { amountPaisa } = req.body;
+    const { amountPaisa } = req.body || {};
     const headerKey = req.get('Idempotency-Key');
     const idempotencyKey = headerKey ? headerKey.trim() : '';
 
@@ -270,7 +269,7 @@ app.post('/api/accounts/:accountId/deposit', (req, res) => {
 
 // Withdraw money from a bank account with idempotency protection
 app.post('/api/accounts/:accountId/withdraw', (req, res) => {
-    const { amountPaisa } = req.body;
+    const { amountPaisa } = req.body || {};
     const headerKey = req.get('Idempotency-Key');
     const idempotencyKey = headerKey ? headerKey.trim() : '';
 
@@ -408,7 +407,7 @@ app.post('/api/accounts/:accountId/withdraw', (req, res) => {
 
 // Transfer money between two bank accounts with idempotency protection
 app.post('/api/transfers', (req, res) => {
-    const { fromAccountId, toAccountId, amountPaisa } = req.body;
+    const { fromAccountId, toAccountId, amountPaisa } = req.body || {};
 
     const headerKey = req.get('Idempotency-Key');
     const idempotencyKey = headerKey ? headerKey.trim() : '';
@@ -423,6 +422,13 @@ app.post('/api/transfers', (req, res) => {
     if (idempotencyKey.length > 200) {
         return res.status(400).json({
             error: "Idempotency key must not exceed 200 characters"
+        });
+    }
+
+    // Validate that sender and receiver account IDs are present
+    if (!fromAccountId || !toAccountId) {
+        return res.status(400).json({
+            error: "Sender and receiver account IDs are required"
         });
     }
 
