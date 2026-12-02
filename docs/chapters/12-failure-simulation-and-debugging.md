@@ -79,13 +79,13 @@ For example:
 - Change an expected array length.
 - Introduce an invalid test condition.
 - Temporarily break a test script.
-- Simulate an application error.
+- Deliberately introduce incorrect database data.
 
 The purpose is to verify that our automated testing system detects the problem.
 
-We must always restore the original code or assertion after the exercise.
+We must always restore the original code, assertion, or test data after the exercise.
 
-## 12.5 Our Actual Failure Simulation
+## 12.5 Our First Failure Simulation: Incorrect Postman Assertion
 
 In our FinTech project, we deliberately changed one Postman assertion.
 
@@ -152,7 +152,49 @@ The message tells us that the test expected four records but received three.
 
 This is useful because we can identify the exact mismatch rather than investigating the entire application blindly.
 
-## 12.8 How to Investigate a Failed CI Workflow
+## 12.8 Our Second Failure Simulation: Corrupting the Database Balance
+
+Our first experiment verified that GitHub Actions could detect an incorrect Postman assertion.
+
+But we also wanted to test something more important for a banking application:
+
+**Could our reconciliation script detect an incorrect account balance stored in the database?**
+
+We deliberately introduced a small database inconsistency.
+
+Ali's correct stored balance after the test suite was:
+
+8,600,000 paisa (PKR 86,000).
+
+We manually increased the stored balance by just 1 paisa.
+
+The database now contained:
+
+| Description | Balance |
+|---|---:|
+| Stored balance | 8,600,001 paisa |
+| Calculated balance from ledger | 8,600,000 paisa |
+| Difference | 1 paisa |
+
+The reconciliation script detected the mismatch.
+
+<text id="failure-result">**Result: Reconciliation FAILED.**</text>
+
+Even though the difference was only 1 paisa, the reconciliation check correctly identified the inconsistency.
+
+This demonstrated that our database validation was checking actual financial values rather than simply confirming that records existed.
+
+### What did we do afterward?
+
+We restored the clean test database using our test database seeding script.
+
+We ran reconciliation again.
+
+The balances matched, and reconciliation passed.
+
+**Important:** This was a deliberate manual corruption experiment. It was not an automatically scheduled CI failure test.
+
+## 12.9 How to Investigate a Failed CI Workflow
 
 When GitHub Actions reports a failure, follow a structured approach.
 
@@ -197,7 +239,7 @@ Correct the application or test, depending on the root cause.
 
 Verify that the corrected workflow passes.
 
-## 12.9 What Is Root Cause Analysis?
+## 12.10 What Is Root Cause Analysis?
 
 Root Cause Analysis (RCA) is the process of identifying the underlying reason a problem occurred.
 
@@ -222,7 +264,7 @@ First, we must understand why it failed.
 
 **Zinger:** Never fix a red test by blindly turning it green.
 
-## 12.10 What Are False Positives and False Negatives?
+## 12.11 What Are False Positives and False Negatives?
 
 These are two important concepts in software testing.
 
@@ -253,7 +295,7 @@ The test passes without detecting the financial error.
 
 Good automation should minimize both.
 
-## 12.11 What Is Test Flakiness?
+## 12.12 What Is Test Flakiness?
 
 A flaky test sometimes passes and sometimes fails without any relevant code change.
 
@@ -277,7 +319,7 @@ Flaky tests reduce confidence in automation.
 
 QA engineers should investigate and stabilize them instead of repeatedly rerunning them without understanding the cause.
 
-## 12.12 How We Restored the Correct Assertion
+## 12.13 How We Restored the Correct Assertion
 
 After confirming that the failure was caused by our intentionally incorrect expectation, we restored the original assertion:
 
@@ -296,9 +338,9 @@ This time:
 - The HTML report was uploaded.
 - The workflow completed successfully.
 
-This completed our controlled failure simulation.
+This completed our controlled Postman failure simulation.
 
-## 12.13 Understanding Logs
+## 12.14 Understanding Logs
 
 Logs are records of events that happen inside an application or automation process.
 
@@ -317,7 +359,7 @@ Logs are important because they provide evidence about what happened.
 
 A QA engineer should learn to read logs rather than rely only on a green or red status.
 
-## 12.14 Practical Debugging Checklist
+## 12.15 Practical Debugging Checklist
 
 When an automated API test fails, use this checklist:
 
@@ -334,7 +376,7 @@ When an automated API test fails, use this checklist:
 - [ ] Run the tests again.
 - [ ] Confirm that the workflow passes.
 
-## 12.15 What We Actually Learned from the Project
+## 12.16 What We Actually Learned from the Project
 
 During this project, we experienced several practical testing and debugging situations.
 
@@ -342,8 +384,9 @@ During this project, we experienced several practical testing and debugging situ
 |---|---|
 | Negative API testing | Invalid inputs must be rejected |
 | Idempotency testing | Repeated requests should not create duplicate transactions |
-| Atomicity testing | Failed database operations must not leave partial changes |
+| Atomicity and rollback implementation | Related financial changes should not remain partially committed |
 | Ledger reconciliation | Financial entries must remain balanced |
+| Account-balance corruption experiment | Reconciliation can detect even a 1-paisa mismatch |
 | Database isolation | Automated tests need a separate test database |
 | Newman execution | Postman collections can run without the Postman interface |
 | CI failure simulation | GitHub Actions can detect failed automated assertions |
@@ -353,7 +396,7 @@ We also learned that automation requires more than writing test scripts.
 
 It requires reliable test data, environment setup, meaningful assertions, useful reports, and proper failure investigation.
 
-## 12.16 Final Project Summary
+## 12.17 Final Project Summary
 
 We started with a simple idea: build a simulated banking application and test its APIs.
 
@@ -398,7 +441,7 @@ During the project, we developed and tested:
 
 These results describe our implemented test suite. They do not mean that every possible banking scenario or production risk has been tested.
 
-## 12.17 Final Key Takeaways
+## 12.18 Final Key Takeaways
 
 - Failure simulation verifies whether automated tests detect problems.
 - Debugging helps identify why a test failed.
@@ -409,6 +452,7 @@ These results describe our implemented test suite. They do not mean that every p
 - False positives and false negatives reduce confidence in testing.
 - Flaky tests should be investigated and stabilized.
 - Logs provide evidence during investigation.
+- Database reconciliation can detect incorrect financial balances.
 - A successful CI run only proves that the configured checks passed.
 
 **Final Thought:**
@@ -459,5 +503,3 @@ D. Investigate the failure, identify the cause, fix it, and rerun the tests
 ---
 
 **End of Guidebook**
-
-Congratulations! You have completed the 12-chapter journey from understanding a simulated FinTech application to API automation, CI, and debugging.

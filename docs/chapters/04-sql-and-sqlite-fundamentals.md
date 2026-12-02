@@ -86,21 +86,30 @@ A relational database organizes information into tables.
 
 Think of a table like an Excel sheet.
 
-For example, imagine an `accounts` table:
+For example, our application has an `accounts` table:
 
-| id | account_number | customer_name | balance |
-|---|---|---|---:|
-| 1 | 1001 | Ali Khan | 86000 |
-| 2 | 1002 | Sara Ahmed | 81000 |
-| 3 | BANK_CASH | Bank Cash | 0 |
+| account_id | customer_name | balance_paisa | currency |
+|---|---|---:|---|
+| 1001 | Ali Khan | 8600000 | PKR |
+| 1002 | Sara Ahmed | 8100000 | PKR |
+| BANK_CASH | Bank Cash Account | 0 | PKR |
 
-**Column:** A type of information, such as `customer_name` or `balance`.
+**Column:** A type of information, such as `customer_name` or `balance_paisa`.
 
-**Row:** One complete record. Ali Khan's information is one row.
+**Row:** One complete record. Ali Khan's account is one row.
 
 **Table:** A collection of related rows and columns.
 
 Our application also stores transaction and ledger information in separate tables.
+
+**Important:** Our application stores financial amounts as integer paisa, not decimal rupees.
+
+For example:
+
+- PKR 86,000 = 8,600,000 paisa.
+- PKR 81,000 = 8,100,000 paisa.
+
+This approach avoids floating-point precision problems when calculating financial amounts.
 
 ## 4.5 Understanding Important SQL Commands
 
@@ -132,7 +141,7 @@ Example:
 
 ```sql
 SELECT * FROM accounts
-WHERE account_number = '1001';
+WHERE account_id = '1001';
 ```
 
 This retrieves only Ali Khan's account.
@@ -147,12 +156,12 @@ Example:
 
 ```sql
 SELECT * FROM transactions
-ORDER BY id DESC;
+ORDER BY transaction_id DESC;
 ```
 
 Meaning:
 
-- `ORDER BY id` sorts using transaction IDs.
+- `ORDER BY transaction_id` sorts using transaction IDs.
 - `DESC` means descending order.
 
 The newest transaction IDs appear first, assuming IDs increase as transactions are created.
@@ -193,6 +202,8 @@ For example:
 
 This separation helps us verify financial operations from different perspectives.
 
+**Important:** We can compare the balance stored in the `accounts` table with the balance calculated from ledger entries. This helps detect inconsistencies between account balances and financial records.
+
 ## 4.7 Practical Example: Checking an Account Balance
 
 Imagine our API receives a deposit request:
@@ -213,19 +224,19 @@ We should verify whether the database contains the correct balance.
 
 Suppose the original balance was PKR 86,000.
 
-Expected balance:
+**Expected balance:**
 
 PKR 86,000 + PKR 5,000 = PKR 91,000.
 
-We can use:
+We can use this SQL query:
 
 ```sql
-SELECT account_number, balance
+SELECT account_id, balance_paisa
 FROM accounts
-WHERE account_number = '1001';
+WHERE account_id = '1001';
 ```
 
-The result should show the correct updated balance.
+The result should show the correct updated balance in paisa.
 
 **Important:** Our actual application stores monetary amounts as integer paisa.
 
@@ -236,6 +247,8 @@ Therefore:
 - Expected balance = 9,100,000 paisa.
 
 This is why our database may display a large integer instead of a normal PKR amount.
+
+**QA takeaway:** An HTTP success response confirms that the API accepted the request. Database verification helps confirm that the expected financial change actually occurred.
 
 ## 4.8 Practical Example: Checking Transactions
 
@@ -251,10 +264,10 @@ Example:
 
 ```sql
 SELECT * FROM transactions
-ORDER BY id DESC;
+ORDER BY transaction_id DESC;
 ```
 
-This retrieves transaction records, showing the latest IDs first.
+This retrieves transaction records, showing the latest transaction IDs first.
 
 We can also count the records:
 
@@ -262,7 +275,11 @@ We can also count the records:
 SELECT COUNT(*) FROM transactions;
 ```
 
-This helps us check whether the expected number of transaction records exists.
+This helps us check how many transaction records exist.
+
+If all three operations succeed, we should expect three corresponding transaction records to be created.
+
+**QA takeaway:** A successful API response is not our only evidence. We should also verify that the expected transaction records exist in the database.
 
 ## 4.9 Why Database Testing Matters
 
@@ -286,7 +303,10 @@ Some important database checks include:
 - Was the transaction recorded?
 - Were duplicate transactions created?
 - Did a failed withdrawal leave the balance unchanged?
-- Were debit and credit ledger entries created correctly?
+- Were the correct debit and credit ledger entries created?
+- Do the debit and credit entries balance for each transaction?
+
+**QA takeaway:** API testing checks the application's responses. Database testing helps verify that the underlying financial records are correct.
 
 ## 4.10 Important SQL Safety Rules
 

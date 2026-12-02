@@ -36,7 +36,7 @@ Let's understand each one.
 
 A deposit adds money to a customer's account.
 
-Example:
+**Illustrative example:**
 
 Ali currently has PKR 10,000.
 
@@ -71,7 +71,7 @@ A successful HTTP response alone is not enough.
 
 A withdrawal removes money from a customer's account.
 
-Example:
+**Illustrative example:**
 
 Ali currently has PKR 15,000.
 
@@ -106,7 +106,7 @@ The application must:
 
 A transfer moves money from one customer's account to another.
 
-Example:
+**Illustrative example:**
 
 Ali has PKR 13,000.
 
@@ -190,9 +190,9 @@ Total credit = PKR 5,000.
 
 The entries balance.
 
-Our project checks that each transaction has the expected debit and credit entries and that their amounts balance.
+Our project verifies that each business transaction has two ledger entries: one debit and one credit, with equal amounts.
 
-Note: The exact account-side debit/credit direction depends on the accounting design. The important reconciliation rule demonstrated here is that the entries must balance.
+**Note:** The exact debit/credit direction depends on the accounting design and the type of account. The important reconciliation rule demonstrated in our project is that the debit and credit amounts must balance.
 
 ## 5.7 Why Is Ledger Testing Important?
 
@@ -267,11 +267,11 @@ We will explore atomicity and rollback in greater detail in Chapter 7.
 We can use SQL to inspect account balances.
 
 ```sql
-SELECT account_number, balance
+SELECT account_id, balance_paisa
 FROM accounts;
 ```
 
-This retrieves account numbers and balances.
+This retrieves account IDs and their stored balances.
 
 Remember: our project stores money in integer paisa.
 
@@ -290,10 +290,10 @@ To inspect transaction records:
 ```sql
 SELECT *
 FROM transactions
-ORDER BY id DESC;
+ORDER BY transaction_id DESC;
 ```
 
-This displays the latest transactions first.
+This displays the latest transaction IDs first.
 
 To count all transactions:
 
@@ -306,8 +306,7 @@ To inspect ledger entries:
 
 ```sql
 SELECT *
-FROM ledger_entries
-ORDER BY id DESC;
+FROM ledger_entries;
 ```
 
 These queries help QA investigate whether the application recorded the expected financial activity.
@@ -323,25 +322,28 @@ Use this checklist when testing banking operations.
 | Valid transfer | Sender decreases and receiver increases |
 | Zero amount | Request rejected |
 | Negative amount | Request rejected |
-| Decimal amount | Request rejected if unsupported |
+| Decimal amount | Rejected if unsupported by the API |
 | Insufficient funds | Request rejected without balance changes |
 | Invalid receiver | Transfer rejected |
 | Same sender and receiver | Transfer rejected |
 | Missing transaction record | Test identifies the inconsistency |
+| Missing ledger entry | Reconciliation identifies the inconsistency |
 | Unbalanced ledger entries | Reconciliation fails |
 | Database operation fails | All related changes roll back |
+
+**Note:** This is a QA test-design checklist. It describes expected behaviour to verify; it does not mean every listed scenario was independently tested in our project.
 
 ## 5.12 What We Actually Verified in Our Project
 
 Our project includes an automated ledger reconciliation check.
 
-During the verified CI run, the reconciliation process checked three transactions:
+During the verified CI run, the reconciliation output reported three business transactions:
 
-- Transaction 1: DEPOSIT
-- Transaction 2: WITHDRAWAL
-- Transaction 3: TRANSFER
+- DEPOSIT
+- WITHDRAWAL
+- TRANSFER
 
-For each transaction, the reconciliation output checked:
+For each of these transactions, the reconciliation process checked:
 
 - Two ledger entries.
 - Equal total debit and credit amounts.
@@ -352,7 +354,9 @@ The result was:
 
 `RECONCILIATION PASSED: All 3 transactions are valid.`
 
-This check runs automatically in our GitHub Actions pipeline after the Newman API tests.
+**A clarification about the database:** The test database also contains two opening-balance transactions created during seeding. These are separate from the three business transactions exercised by the API test scenarios.
+
+The reconciliation process runs automatically in our GitHub Actions pipeline after the Newman API tests.
 
 It demonstrates how API testing and database-level validation can work together.
 

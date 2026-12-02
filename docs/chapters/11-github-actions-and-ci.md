@@ -48,7 +48,7 @@ A workflow is an automated process defined in a YAML file.
 
 Our project contains this workflow:
 
-` .github/workflows/newman-tests.yml `
+`.github/workflows/newman-tests.yml`
 
 A workflow file tells GitHub:
 
@@ -148,7 +148,7 @@ For example:
     node-version: 24
 ```
 
-The first step downloads our repository code.
+The first step checks out our repository code.
 
 The second step prepares Node.js version 24.
 
@@ -225,7 +225,7 @@ The database initialization step is:
   run: node seed-test-db.js
 ```
 
-The seed script creates the test accounts and prepares the database.
+The seed script creates the test accounts and prepares the database with initial balances.
 
 Why is this important?
 
@@ -237,7 +237,7 @@ This can make test results unpredictable.
 
 An isolated test database gives the workflow a clean starting point.
 
-**Important:** Our CI runner uses its own fresh environment. It does not connect to or reset our local customer database.
+**Important:** Our CI runner uses its own fresh environment. It does not connect to or reset our local database.
 
 ## 11.10 Starting the FinTech API
 
@@ -324,11 +324,14 @@ This executes the reconciliation script.
 
 The script checks whether:
 
-- Each transaction has the expected ledger entries.
+- Each business transaction has the expected ledger entries.
+- Each transaction has one debit entry and one credit entry.
 - Debit and credit totals are equal.
-- The expected debit and credit entries exist.
+- Calculated account balances match the balances stored in the accounts table.
 
-Our verified output included:
+The customer account-balance reconciliation excludes the internal `BANK_CASH` counterparty.
+
+Our verified transaction-level output included:
 
 ```text
 Transaction 1: DEPOSIT
@@ -349,6 +352,8 @@ Status: VALID
 RECONCILIATION PASSED:
 All 3 transactions are valid.
 ```
+
+These amounts are stored in paisa, not PKR.
 
 The reconciliation script exits with a failure code if its checks fail.
 
@@ -382,7 +387,7 @@ The `if-no-files-found: warn` setting means GitHub issues a warning rather than 
 
 **Why is this useful?**
 
-A QA engineer can open the workflow run and download the HTML report to investigate failed tests.
+A QA engineer can open the workflow run and download the HTML report to investigate test results.
 
 ## 11.14 Understanding a Successful Workflow
 
@@ -410,13 +415,17 @@ The Newman report showed:
 | Assertions | 77 |
 | Failed assertions | 0 |
 
-Ledger reconciliation also passed for all three seeded transactions.
+Ledger reconciliation also passed for all three business transactions exercised by the API tests.
+
+The database additionally contains two opening-balance transactions created during seeding. These are separate from the three business transactions.
 
 ## 11.15 What Happens When a Test Fails?
 
 Let's imagine a developer changes an API response.
 
-Before the change, our API returns:
+**Illustrative example only:**
+
+Before the change, an API might return:
 
 ```json
 {
@@ -432,7 +441,7 @@ But after the change, it returns:
 }
 ```
 
-Our Postman test expects a balance of 86000.
+Suppose our Postman test expects a balance of 86000.
 
 The assertion fails.
 
@@ -450,6 +459,8 @@ The QA engineer can then:
 
 **Important:** A failed workflow does not automatically mean the application is defective. The failure must be investigated.
 
+Also, GitHub Actions normally skips subsequent steps after a step fails unless those steps have conditions that allow them to run. Our HTML report upload uses `if: always()` so it can still be attempted.
+
 ## 11.16 What We Actually Built
 
 In this project, we implemented a working CI pipeline using GitHub Actions.
@@ -465,6 +476,7 @@ Our actual implementation includes:
 - Newman API automation.
 - HTML test report generation.
 - Automated ledger reconciliation.
+- Account-balance reconciliation.
 - Report artifact upload.
 - Failure detection through GitHub Actions.
 
@@ -498,6 +510,7 @@ This was an important practical exercise because it demonstrated that the CI pip
 - An isolated test database protects local data and provides repeatable test conditions.
 - Artifacts allow us to download reports after workflow execution.
 - A failed workflow helps identify problems, but QA engineers must investigate the actual cause.
+- Reconciliation helps verify both ledger entries and account balances.
 
 **Remember:**
 
