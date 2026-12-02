@@ -1,445 +1,398 @@
-# FinTech Transaction QA Automation
+# FinTech Transaction API – QA Automation Project
 
-A practical Software Quality Assurance project focused on testing a simulated banking API.
+A simulated banking API built to demonstrate practical software quality assurance, API automation, financial transaction validation, database reconciliation, and continuous integration.
 
-This project demonstrates how to test financial transactions, validate API behaviour, verify database records, automate API tests, and integrate the testing process into a CI pipeline using GitHub Actions.
+This project covers more than checking API status codes. It verifies whether financial transactions are processed correctly, whether ledger records remain consistent, and whether automated checks detect data integrity problems.
 
-The project covers:
+> **Note:** This is an educational simulation, not a real banking application.
 
-- REST API testing using Postman
-- API test automation using Newman
-- Positive and negative test scenarios
-- Deposit, withdrawal, and fund transfer validation
-- Idempotency testing to prevent duplicate transactions
-- Double-entry ledger validation and reconciliation
-- SQLite database verification
-- Automated test execution through GitHub Actions
-- HTML test report generation
+## Table of Contents
 
----
-
-## Project Objectives
-
-The main objectives of this project are to:
-
-1. Verify that banking API endpoints behave as expected.
-2. Validate successful and unsuccessful financial transactions.
-3. Ensure account balances remain correct after transactions.
-4. Verify that every financial transaction creates balanced debit and credit ledger entries.
-5. Test idempotency to ensure repeated requests do not create duplicate transactions.
-6. Verify atomicity by checking that failed operations do not leave partial database changes.
-7. Automate API test execution using Postman and Newman.
-8. Integrate automated testing and ledger reconciliation into GitHub Actions.
+- [Project Overview](#project-overview)
+- [Key Features](#key-features)
+- [Technology Stack](#technology-stack)
+- [System Architecture](#system-architecture)
+- [Financial Transaction Design](#financial-transaction-design)
+- [API Automation](#api-automation)
+- [Ledger Reconciliation](#ledger-reconciliation)
+- [Failure Detection](#failure-detection)
+- [Continuous Integration](#continuous-integration)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+- [Running the Tests](#running-the-tests)
+- [Test Results](#test-results)
+- [Limitations](#limitations)
+- [Learning Guide](#learning-guide)
 
 ---
+
+## Project Overview
+
+The project simulates a basic banking system with three accounts:
+
+| Account | Type |
+|---|---|
+| Ali Khan (`1001`) | Customer |
+| Sara Ahmed (`1002`) | Customer |
+| BANK_CASH | Bank counterparty |
+
+The API supports:
+
+- Deposits
+- Withdrawals
+- Transfers between customer accounts
+
+The main objective was to build a practical QA workflow that validates both API behaviour and the financial data stored in the database.
+
+## Key Features
+
+- REST API built with Express.
+- SQLite database for persistent storage.
+- Financial amounts stored as integer paisa.
+- Double-entry ledger for financial transactions.
+- Atomic database operations and rollback protection.
+- Idempotency handling.
+- Positive and negative API testing.
+- Automated Postman collection execution through Newman.
+- HTML test reports.
+- Transaction-level ledger reconciliation.
+- Account-balance reconciliation.
+- GitHub Actions CI pipeline.
+- Isolated test database to protect the local database.
 
 ## Technology Stack
 
-| Technology | Purpose |
+| Category | Technology |
 |---|---|
-| JavaScript (Node.js) | Application development |
-| Express.js | REST API development |
-| SQLite | Database for accounts, transactions, and ledger entries |
-| better-sqlite3 | Node.js integration with SQLite |
-| Postman | API testing and test scripting |
-| Newman | Command-line execution of Postman collections |
-| Newman HTML Extra | HTML test report generation |
-| Git | Version control |
-| GitHub | Source code hosting |
-| GitHub Actions | Continuous Integration (CI) |
-| PowerShell | Local development and command execution |
+| Runtime | Node.js 24 |
+| Package manager | npm |
+| Backend | Express 5 |
+| Database | SQLite |
+| Database library | better-sqlite3 |
+| API testing | Postman |
+| Test automation | Newman 6 |
+| HTML reporting | newman-reporter-htmlextra |
+| Version control | Git |
+| Repository | GitHub |
+| CI/CD | GitHub Actions |
+| Scripting environment | Windows PowerShell |
 
-### Runtime and Tool Versions
+## System Architecture
 
-- Node.js: 24.21.0
-- npm: 11.19.0
-- Newman: 6.2.3
-- Express: 5.3.0
-- better-sqlite3: 13.2.0
+The project follows this basic flow:
 
----
+```text
+              Postman Collection
+                      |
+                      v
+                   Newman
+                      |
+                      v
+               Express API
+                      |
+                      v
+                SQLite Database
+                      |
+          +-----------+-----------+
+          |                       |
+          v                       v
+    Transactions             Ledger Entries
+          |                       |
+          +-----------+-----------+
+                      |
+                      v
+             Reconciliation Checks
+                      |
+                      v
+               Test Results
+                      |
+                      v
+              GitHub Actions
+```
 
-## Application Overview
+Newman executes the API collection against the running application. The reconciliation scripts independently examine the database to check financial consistency.
 
-This project simulates a basic banking system with three accounts:
+## Financial Transaction Design
 
-| Account ID | Customer / Account |
-|---|---|
-| 1001 | Ali Khan |
-| 1002 | Sara Ahmed |
-| BANK_CASH | Bank Cash Account |
+### Integer-based currency storage
 
-The application supports deposits, withdrawals, and transfers between accounts.
+Financial amounts are stored in paisa rather than floating-point rupees.
 
-Financial amounts are stored as integer paisa rather than decimal rupees to avoid floating-point precision issues.
+For example:
 
-### API Endpoints
+| Rupees | Stored value |
+|---|---:|
+| PKR 100 | 10,000 paisa |
+| PKR 500 | 50,000 paisa |
+| PKR 1,000 | 100,000 paisa |
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/` | API health check |
-| GET | `/api/accounts` | Retrieve all accounts |
-| GET | `/api/accounts/:accountId` | Retrieve a specific account |
-| POST | `/api/accounts/:accountId/deposit` | Deposit money |
-| POST | `/api/accounts/:accountId/withdraw` | Withdraw money |
-| POST | `/api/transfers` | Transfer money between accounts |
+This avoids common floating-point precision problems in financial calculations.
 
-**Note:** This is a simulated banking application developed for QA learning and automation practice. It is not connected to any real banking system.
+### Double-entry ledger
 
----
+Every financial transaction creates two ledger entries:
 
-## Testing Scope
+- One debit entry.
+- One credit entry.
 
-The project includes the following API and database testing scenarios.
+For example, when Ali transfers PKR 10,000 to Sara:
 
-### 1. Functional API Testing
+| Account | Entry | Amount |
+|---|---|---:|
+| Ali | Debit | 1,000,000 paisa |
+| Sara | Credit | 1,000,000 paisa |
 
-- Retrieve all bank accounts.
-- Retrieve an account using a valid account ID.
-- Handle requests for invalid account IDs.
-- Deposit money into an account.
-- Withdraw money from an account.
-- Transfer money between accounts.
+The transaction and its ledger entries are processed together inside a database transaction.
 
-### 2. Negative Testing
+If an operation fails, the database transaction can roll back instead of leaving partially updated financial records.
 
-- Reject zero-value transactions.
-- Reject negative transaction amounts.
-- Reject decimal transaction amounts.
-- Prevent withdrawals when the account has insufficient funds.
-- Reject transfers to invalid accounts.
-- Reject transfers between the same account.
+### Idempotency
 
-### 3. Idempotency Testing
+Idempotency helps prevent the same request from processing a financial operation more than once when a request is retried.
 
-Idempotency ensures that retrying the same financial request does not create duplicate transactions.
+The API includes idempotency handling and automated conflict scenarios.
 
-Tests cover:
+## API Automation
 
-- Repeating a deposit request with the same idempotency key and payload.
-- Repeating a withdrawal request with the same idempotency key and payload.
-- Repeating a transfer request with the same idempotency key and payload.
-- Reusing an existing idempotency key with a different payload.
+The Postman collection contains 18 requests covering positive and negative scenarios.
 
-### 4. Database and Ledger Testing
+Testing includes:
 
-- Verify account balance updates.
-- Verify transaction records.
-- Verify debit and credit ledger entries.
-- Check that total debits equal total credits.
-- Validate correct accounts for each ledger entry.
-- Verify that failed operations do not leave partial database changes.
+- Successful deposits, withdrawals, and transfers.
+- Insufficient funds.
+- Invalid receiving accounts.
+- Transfers between the same account.
+- Zero, negative, and decimal withdrawal amounts.
+- Idempotency conflicts.
+- API response and business-rule validation.
 
-### 5. Test Automation
+Newman executes the collection from the command line, making it suitable for local automation and CI execution.
 
-The Postman collection contains 18 requests covering positive, negative, and idempotency scenarios.
+## Ledger Reconciliation
 
-Newman executes the collection from the command line and generates an HTML test report.
+API tests alone cannot prove that financial records are internally consistent.
 
----
+For that reason, the project includes two additional reconciliation checks.
 
-## Automated Ledger Reconciliation
+### 1. Transaction-level reconciliation
 
-The project includes an automated ledger reconciliation process to validate the financial records generated by API transactions.
+`ledger-reconciliation.sql` validates individual transactions against their ledger entries.
 
-Every successful financial transaction should generate two ledger entries:
+It checks:
 
-- **Debit:** The account from which value is deducted.
-- **Credit:** The account receiving the corresponding value.
+- The expected number of ledger entries.
+- Correct debit and credit accounts.
+- Matching transaction and ledger amounts.
+- Opening-balance transactions.
 
-The reconciliation process checks:
+### 2. Account-level reconciliation
 
-1. Each transaction has exactly two ledger entries.
-2. The debit and credit amounts match the original transaction amount.
-3. Total debits equal total credits.
-4. The debit entry references the correct account.
-5. The credit entry references the correct account.
+`account-balance-reconciliation.sql` calculates customer balances using ledger entries and compares them with the balances stored in the accounts table.
 
-### Supported Transaction Types
+The calculation is:
 
-| Transaction | Debit Account | Credit Account |
-|---|---|---|
-| Deposit | BANK_CASH | Customer account |
-| Withdrawal | Customer account | BANK_CASH |
-| Transfer | Sender account | Receiver account |
+```text
+Calculated Balance =
+Total Credits - Total Debits
+```
 
-### Automated Reconciliation Execution
+If the calculated balance differs from the stored account balance, reconciliation reports the account as invalid.
 
-The project uses:
+The `BANK_CASH` counterparty is excluded from customer account-balance reconciliation.
 
-- `ledger-reconciliation.sql` to perform the reconciliation checks.
-- `reconcile-ledger.js` to execute the SQL query and evaluate the results.
-- `npm run reconcile` to run the reconciliation process.
+The `npm run reconcile` command executes both reconciliation checks.
 
-The script exits with a failure status if no transactions are found or if any transaction is marked INVALID.
+## Failure Detection
 
-This allows the reconciliation process to be integrated into the CI pipeline.
+A useful QA system should detect incorrect data, not just successful API responses.
 
-### Reconciliation Results
+I deliberately introduced a one-paisa discrepancy into Ali's test account balance.
 
-During the verified CI execution:
+The reconciliation process detected the mismatch:
 
-| Transaction Type | Transactions | Valid | Invalid |
-|---|---:|---:|---:|
-| Deposit | 1 | 1 | 0 |
-| Withdrawal | 1 | 1 | 0 |
-| Transfer | 1 | 1 | 0 |
-| **Total** | **3** | **3** | **0** |
+- Transaction-level reconciliation: passed.
+- Ali's account-balance reconciliation: failed.
+- Sara's account-balance reconciliation: passed.
+- Overall reconciliation: failed.
 
-**Result:** All three transactions passed the reconciliation checks.
+After restoring the test database, reconciliation passed again.
 
-**Scope limitation:** The current reconciliation validates transaction records against their associated ledger entries. It does not independently recalculate all account balances from the complete transaction history.
+This demonstrated that the reconciliation checks could identify a financial data integrity problem.
 
----
+## Continuous Integration
 
-## Continuous Integration with GitHub Actions
+GitHub Actions automates the testing workflow.
 
-The project uses GitHub Actions to automatically execute API automation and ledger reconciliation whenever changes are pushed to the `main` branch or a pull request targets `main`.
+The pipeline runs when changes are pushed to `main`, when a pull request targets `main`, or when manually triggered.
 
-The workflow is defined in:
+The workflow performs these steps:
+
+1. Checks out the repository.
+2. Sets up Node.js 24.
+3. Installs dependencies using `npm ci`.
+4. Initializes an isolated test database.
+5. Starts the Express API.
+6. Executes the Newman API collection.
+7. Runs ledger and account-balance reconciliation.
+8. Uploads the HTML test report as a workflow artifact.
+
+Workflow configuration:
 
 `.github/workflows/newman-tests.yml`
 
-### CI Pipeline Execution
+The pipeline uses `fintech-test.db`, keeping automated testing separate from the local database.
 
-The workflow performs the following steps:
+## Project Structure
 
-1. **Checkout repository:** Downloads the latest project code from GitHub.
-2. **Setup Node.js:** Configures Node.js 24.
-3. **Install dependencies:** Runs `npm ci` to install dependencies.
-4. **Initialize test database:** Creates and seeds a separate SQLite test database.
-5. **Start API server:** Starts the banking API and checks that it is ready.
-6. **Run Newman tests:** Executes the Postman collection.
-7. **Run ledger reconciliation:** Validates the financial transaction and ledger records.
-8. **Upload HTML report:** Publishes the generated test report as a GitHub Actions artifact.
+```text
+fintech-transaction-qa/
+│
+├── .github/
+│   └── workflows/
+│       └── newman-tests.yml
+│
+├── docs/
+│   ├── README.md
+│   ├── 01-understanding-the-fintech-application.md
+│   ├── 02-setting-up-the-environment.md
+│   ├── 03-understanding-apis-and-http.md
+│   ├── 04-sql-and-sqlite-fundamentals.md
+│   ├── 05-banking-transactions-and-ledger-testing.md
+│   ├── 06-positive-and-negative-api-testing.md
+│   ├── 07-idempotency-atomicity-and-rollback.md
+│   ├── 08-postman-api-automation.md
+│   ├── 09-newman-and-html-reporting.md
+│   ├── 10-git-and-github.md
+│   ├── 11-github-actions-and-ci.md
+│   └── 12-failure-simulation-and-debugging.md
+│
+├── postman/
+│   └── fintech-api-tests.json
+│
+├── database.js
+├── server.js
+├── seed-test-db.js
+├── reconcile-ledger.js
+├── ledger-reconciliation.sql
+├── account-balance-reconciliation.sql
+├── package.json
+├── package-lock.json
+├── .gitignore
+└── README.md
+```
 
-### Test Isolation
-
-The CI pipeline uses a separate database file named `fintech-test.db`.
-
-This prevents automated CI tests from modifying the local development database.
-
-### Pipeline Triggers
-
-- Push to `main`
-- Pull requests targeting `main`
-- Manual execution through GitHub Actions
-
-### Failure Detection
-
-The pipeline is designed to fail when:
-
-- Newman reports failed API assertions.
-- Ledger reconciliation finds invalid transactions.
-- No transactions are available for reconciliation.
-
-The HTML report upload step uses `if: always()` so that the report can still be uploaded when an earlier test step fails, provided the report was generated.
-
----
+*The tree above shows the main project files and guidebook chapters; generated databases and reports are not included.*
 
 ## Getting Started
 
-Follow these steps to run the project locally.
-
 ### Prerequisites
 
-Install the following tools:
+Install:
 
-- [Node.js](https://nodejs.org/)
-- [Git](https://git-scm.com/)
-- [Postman](https://www.postman.com/)
+- Node.js 24
+- npm
+- Git
 
-### 1. Clone the Repository
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/saim-qa/fintech-transaction-qa.git
 ```
 
-Navigate into the project directory:
+### 2. Enter the project directory
 
 ```bash
 cd fintech-transaction-qa
 ```
 
-### 2. Install Dependencies
+### 3. Install dependencies
 
 ```bash
 npm install
 ```
 
-### 3. Initialize the Test Database
+### 4. Initialize the test database
 
-For PowerShell, select a separate database for testing:
+In PowerShell:
 
 ```powershell
 $env:DB_FILE = "fintech-test.db"
-```
-
-Initialize the test accounts:
-
-```powershell
 node seed-test-db.js
 ```
 
-### 4. Start the API Server
+**Important:** The seed script requires an explicit database path and refuses to reset the original `fintech.db`.
 
-In the same PowerShell window:
+### 5. Start the API
 
-```powershell
-node server.js
-```
-
-The API should become available at:
-
-`http://localhost:3000`
-
-### 5. Run API Automation
-
-Open a second PowerShell window, navigate to the project directory, and select the same test database:
+Keep this PowerShell window open:
 
 ```powershell
 $env:DB_FILE = "fintech-test.db"
+node server.js
 ```
 
-Run the Newman test collection:
+### 6. Run automated API tests
+
+Open another PowerShell window, navigate to the project directory, and execute:
 
 ```powershell
 npm.cmd test
 ```
 
-### 6. Run Ledger Reconciliation
-
-After the API tests finish, execute:
+### 7. Run reconciliation
 
 ```powershell
 npm.cmd run reconcile
 ```
 
-The script displays the reconciliation results and reports whether all transactions are valid.
+The reconciliation command checks transaction-level ledger consistency and customer account balances.
 
-### 7. View the HTML Test Report
+## Test Results
 
-After Newman completes, open:
+Verified project results:
 
-`fintech-test-report.html`
-
-The report contains the API requests, test results, assertions, and execution details.
-
----
-
-## Verified Test Results
-
-The following results were obtained from the GitHub Actions CI pipeline.
-
-### Newman API Automation
-
-| Metric | Result |
-|---|---:|
-| API requests executed | 18 |
-| Test scripts executed | 18 |
-| Assertions passed | 77 |
-| Failed assertions | 0 |
-
-**Result: All API tests passed.**
-
-### Ledger Reconciliation
-
-| Metric | Result |
-|---|---:|
-| Transactions checked | 3 |
-| Valid transactions | 3 |
-| Invalid transactions | 0 |
-
-**Result: Ledger reconciliation passed.**
-
-### GitHub Actions
-
-- Workflow status: Success
-- Execution time: 19 seconds
-- HTML test report: Generated and uploaded as an artifact
-- CI database: Separate SQLite test database
-
-**Note:** These are results from a specific successful CI execution, not a guarantee that every future execution will produce identical results.
-
----
-
-## Repository Structure
-
-The project is organized as follows:
-
-```text
-fintech-transaction-qa/
-|
-|-- .github/
-|   |-- workflows/
-|       |-- newman-tests.yml
-|
-|-- .gitignore
-|-- database.js
-|-- FinTech-Ledger.postman_collection.json
-|-- ledger-reconciliation.sql
-|-- package-lock.json
-|-- package.json
-|-- README.md
-|-- reconcile-ledger.js
-|-- seed-test-db.js
-|-- server.js
-```
-
-### Important Files
-
-| File | Purpose |
+| Check | Result |
 |---|---|
-| `server.js` | Express API server and transaction endpoints |
-| `database.js` | SQLite database connection and schema |
-| `seed-test-db.js` | Initializes test accounts |
-| `FinTech-Ledger.postman_collection.json` | Postman API automation collection |
-| `ledger-reconciliation.sql` | SQL-based ledger validation |
-| `reconcile-ledger.js` | Executes reconciliation and determines pass/fail |
-| `package.json` | Project dependencies and npm scripts |
-| `package-lock.json` | Records exact dependency versions |
-| `.gitignore` | Excludes local and generated files |
-| `newman-tests.yml` | GitHub Actions CI workflow |
-| `README.md` | Project documentation |
+| Postman requests | 18 |
+| Test scripts | 18 |
+| Assertions | 77 |
+| Newman failures | 0 |
+| Transaction-level reconciliation | Passed |
+| Account-level reconciliation | Passed |
+| Deliberate balance corruption detection | Detected |
+| GitHub Actions workflow | Successful |
+| HTML report artifact | Uploaded |
 
-**Note:** Local databases, installed dependencies, and generated HTML reports are excluded from version control.
+These are results from the completed project test run and reconciliation exercises, not a claim of exhaustive testing.
 
----
+## Limitations
 
-## Project Limitations
+This is a learning and portfolio project, not a production banking platform.
 
-This project is a learning and QA automation exercise. It has the following limitations:
+The current implementation does not include:
 
-- The banking application uses simulated accounts and transactions.
-- It is not connected to real banking infrastructure or payment gateways.
-- The reconciliation process validates transaction records against their associated ledger entries but does not independently recalculate all account balances from the complete transaction history.
-- Performance, load, and high-concurrency testing have not been implemented.
-- The project is not intended for production financial operations.
+- Real banking integrations.
+- Authentication and user login.
+- A transaction history endpoint.
+- Concurrent transaction or load testing.
+- Production-grade security controls.
+- A full banking accounting or settlement system.
 
-These limitations define the current scope and provide opportunities for future improvements.
+These limitations are important when interpreting the project's scope and test coverage.
 
----
+## Learning Guide
 
-## Key Learning Outcomes
+A free 12-chapter guidebook accompanies this project.
 
-Through this project, the following practical QA concepts were explored:
+It documents the concepts, tools, implementation decisions, testing approach, and CI workflow in simple English.
 
-- Designing positive and negative API test scenarios.
-- Writing Postman test scripts and assertions.
-- Automating API collections using Newman.
-- Validating financial calculations and account balances.
-- Understanding double-entry bookkeeping.
-- Testing idempotency and duplicate request handling.
-- Understanding atomic transactions and rollback.
-- Executing SQL queries for database validation.
-- Automating ledger reconciliation.
-- Integrating API automation into GitHub Actions.
-- Investigating CI failures and verifying successful pipeline execution.
-- Generating and publishing HTML test reports.
+**[Read the complete FinTech API Testing Guidebook](https://github.com/saim-qa/fintech-transaction-qa/tree/main/docs)**
 
 ---
 
-## Project Repository
+## Repository
 
-**GitHub:** https://github.com/saim-qa/fintech-transaction-qa
+**GitHub:** [saim-qa/fintech-transaction-qa](https://github.com/saim-qa/fintech-transaction-qa)
+
+The project is publicly available for learning, review, and practice.
 
