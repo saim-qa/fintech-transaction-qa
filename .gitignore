@@ -23,3 +23,5 @@ Thumbs.db
 fintech-test.db
 fintech-test.db-shm
 fintech-test.db-wal
+# Local project inspection file
+project-structure.txt
