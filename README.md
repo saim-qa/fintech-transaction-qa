@@ -74,7 +74,7 @@ The main objective was to build a practical QA workflow that validates both API 
 | HTML reporting | newman-reporter-htmlextra |
 | Version control | Git |
 | Repository | GitHub |
-| CI/CD | GitHub Actions |
+| CI | GitHub Actions |
 | Scripting environment | Windows PowerShell |
 
 ## System Architecture
@@ -82,32 +82,32 @@ The main objective was to build a practical QA workflow that validates both API 
 The project follows this basic flow:
 
 ```text
-              Postman Collection
+               Postman Collection
                       |
                       v
-                   Newman
+                    Newman
                       |
                       v
-               Express API
+                Express API
                       |
                       v
-                SQLite Database
+                 SQLite Database
                       |
-          +-----------+-----------+
-          |                       |
-          v                       v
-    Transactions             Ledger Entries
-          |                       |
-          +-----------+-----------+
-                      |
-                      v
-             Reconciliation Checks
+           +-----------+-----------+
+           |                       |
+           v                       v
+     Transactions             Ledger Entries
+           |                       |
+           +-----------+-----------+
                       |
                       v
-               Test Results
+              Reconciliation Checks
                       |
                       v
-              GitHub Actions
+                Test Results
+                      |
+                      v
+               GitHub Actions
 ```
 
 Newman executes the API collection against the running application. The reconciliation scripts independently examine the database to check financial consistency.
@@ -152,9 +152,13 @@ Idempotency helps prevent the same request from processing a financial operation
 
 The API includes idempotency handling and automated conflict scenarios.
 
+Automated tests cover idempotency conflicts. Exact same-payload replay was also manually verified.
+
 ## API Automation
 
-The Postman collection contains 18 requests covering positive and negative scenarios.
+The Postman collection, `FinTech-Ledger.postman_collection.json`, is stored in the repository root.
+
+It contains 18 requests covering positive and negative scenarios.
 
 Testing includes:
 
@@ -200,7 +204,7 @@ If the calculated balance differs from the stored account balance, reconciliatio
 
 The `BANK_CASH` counterparty is excluded from customer account-balance reconciliation.
 
-The `npm run reconcile` command executes both reconciliation checks.
+The `npm.cmd run reconcile` command executes both reconciliation checks in Windows PowerShell.
 
 ## Failure Detection
 
@@ -246,42 +250,41 @@ The pipeline uses `fintech-test.db`, keeping automated testing separate from the
 
 ```text
 fintech-transaction-qa/
-│
-├── .github/
-│   └── workflows/
-│       └── newman-tests.yml
-│
-├── docs/
-│   ├── README.md
-│   ├── 01-understanding-the-fintech-application.md
-│   ├── 02-setting-up-the-environment.md
-│   ├── 03-understanding-apis-and-http.md
-│   ├── 04-sql-and-sqlite-fundamentals.md
-│   ├── 05-banking-transactions-and-ledger-testing.md
-│   ├── 06-positive-and-negative-api-testing.md
-│   ├── 07-idempotency-atomicity-and-rollback.md
-│   ├── 08-postman-api-automation.md
-│   ├── 09-newman-and-html-reporting.md
-│   ├── 10-git-and-github.md
-│   ├── 11-github-actions-and-ci.md
-│   └── 12-failure-simulation-and-debugging.md
-│
-├── postman/
-│   └── fintech-api-tests.json
-│
-├── database.js
-├── server.js
-├── seed-test-db.js
-├── reconcile-ledger.js
-├── ledger-reconciliation.sql
-├── account-balance-reconciliation.sql
-├── package.json
-├── package-lock.json
-├── .gitignore
-└── README.md
+|
+|-- .github/
+|   `-- workflows/
+|       `-- newman-tests.yml
+|
+|-- docs/
+|   |-- README.md
+|   `-- chapters/
+|       |-- 01-understanding-the-fintech-application.md
+|       |-- 02-setting-up-the-development-environment.md
+|       |-- 03-understanding-apis-and-http.md
+|       |-- 04-sql-and-sqlite-fundamentals.md
+|       |-- 05-banking-transactions-and-ledger-testing.md
+|       |-- 06-positive-and-negative-api-testing.md
+|       |-- 07-idempotency-atomicity-and-rollback.md
+|       |-- 08-postman-api-automation.md
+|       |-- 09-newman-and-html-reporting.md
+|       |-- 10-git-and-github.md
+|       |-- 11-github-actions-and-ci.md
+|       `-- 12-failure-simulation-and-debugging.md
+|
+|-- FinTech-Ledger.postman_collection.json
+|-- account-balance-reconciliation.sql
+|-- database.js
+|-- ledger-reconciliation.sql
+|-- reconcile-ledger.js
+|-- seed-test-db.js
+|-- server.js
+|-- package.json
+|-- package-lock.json
+|-- .gitignore
+`-- README.md
 ```
 
-*The tree above shows the main project files and guidebook chapters; generated databases and reports are not included.*
+*The tree above shows the main project files and guidebook chapters. Generated databases, reports, and installed dependencies are not included.*
 
 ## Getting Started
 
@@ -307,8 +310,10 @@ cd fintech-transaction-qa
 
 ### 3. Install dependencies
 
-```bash
-npm install
+In Windows PowerShell:
+
+```powershell
+npm.cmd install
 ```
 
 ### 4. Initialize the test database
@@ -324,12 +329,14 @@ node seed-test-db.js
 
 ### 5. Start the API
 
-Keep this PowerShell window open:
+Open a second PowerShell window, navigate to the project directory, and run:
 
 ```powershell
 $env:DB_FILE = "fintech-test.db"
 node server.js
 ```
+
+Keep this window open while running the tests.
 
 ### 6. Run automated API tests
 
@@ -339,6 +346,8 @@ Open another PowerShell window, navigate to the project directory, and execute:
 npm.cmd test
 ```
 
+The command runs the Postman collection through Newman and generates an HTML report.
+
 ### 7. Run reconciliation
 
 ```powershell
@@ -347,9 +356,26 @@ npm.cmd run reconcile
 
 The reconciliation command checks transaction-level ledger consistency and customer account balances.
 
+## Running the Tests
+
+The project uses the following npm scripts:
+
+| Command | Purpose |
+|---|---|
+| `npm.cmd test` | Execute the Newman API test collection and generate the HTML report |
+| `npm.cmd run reconcile` | Run transaction-level and account-balance reconciliation |
+| `node seed-test-db.js` | Initialize the isolated test database after setting `DB_FILE` |
+| `node server.js` | Start the Express API |
+
+The HTML report is generated as:
+
+`fintech-test-report.html`
+
+Open it in a browser to review the detailed test results.
+
 ## Test Results
 
-Verified project results:
+### Verified local test results
 
 | Check | Result |
 |---|---|
@@ -358,7 +384,7 @@ Verified project results:
 | Assertions | 77 |
 | Newman failures | 0 |
 | Transaction-level reconciliation | Passed |
-| Account-level reconciliation | Passed |
+| Account reconciliation | Passed |
 | Deliberate balance corruption detection | Detected |
 | GitHub Actions workflow | Successful |
 | HTML report artifact | Uploaded |
@@ -386,6 +412,21 @@ A free 12-chapter guidebook accompanies this project.
 
 It documents the concepts, tools, implementation decisions, testing approach, and CI workflow in simple English.
 
+### Guidebook Chapters
+
+1. Understanding the FinTech Application
+2. Setting Up the Development Environment
+3. Understanding APIs and HTTP
+4. SQL and SQLite Fundamentals
+5. Banking Transactions and Ledger Testing
+6. Positive and Negative API Testing
+7. Idempotency, Atomicity and Rollback
+8. Postman API Automation
+9. Newman and HTML Reporting
+10. Git and GitHub
+11. GitHub Actions and CI
+12. Failure Simulation and Debugging
+
 **[Read the complete FinTech API Testing Guidebook](https://github.com/saim-qa/fintech-transaction-qa/tree/main/docs)**
 
 ---
@@ -395,4 +436,3 @@ It documents the concepts, tools, implementation decisions, testing approach, an
 **GitHub:** [saim-qa/fintech-transaction-qa](https://github.com/saim-qa/fintech-transaction-qa)
 
 The project is publicly available for learning, review, and practice.
-
