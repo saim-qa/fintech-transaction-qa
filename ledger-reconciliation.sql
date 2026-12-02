@@ -1,6 +1,7 @@
+
 -- ============================================
 -- FINTECH QA PROJECT
--- Comprehensive Ledger Reconciliation
+-- Transaction-Level Ledger Reconciliation
 -- ============================================
 
 SELECT
@@ -24,11 +25,15 @@ SELECT
         WHEN l.entry_type = 'DEBIT'
          AND l.amount_paisa = t.amount_paisa
          AND (
-            (t.transaction_type = 'DEPOSIT'
-             AND l.account_id = 'BANK_CASH')
+            (
+                t.transaction_type IN ('DEPOSIT', 'OPENING_BALANCE')
+                AND l.account_id = 'BANK_CASH'
+            )
             OR
-            (t.transaction_type IN ('WITHDRAWAL', 'TRANSFER')
-             AND l.account_id = t.from_account_id)
+            (
+                t.transaction_type IN ('WITHDRAWAL', 'TRANSFER')
+                AND l.account_id = t.from_account_id
+            )
          )
         THEN 1 ELSE 0
     END) AS correct_debit_entries,
@@ -37,11 +42,15 @@ SELECT
         WHEN l.entry_type = 'CREDIT'
          AND l.amount_paisa = t.amount_paisa
          AND (
-            (t.transaction_type IN ('DEPOSIT', 'TRANSFER')
-             AND l.account_id = t.to_account_id)
+            (
+                t.transaction_type IN ('DEPOSIT', 'TRANSFER', 'OPENING_BALANCE')
+                AND l.account_id = t.to_account_id
+            )
             OR
-            (t.transaction_type = 'WITHDRAWAL'
-             AND l.account_id = 'BANK_CASH')
+            (
+                t.transaction_type = 'WITHDRAWAL'
+                AND l.account_id = 'BANK_CASH'
+            )
          )
         THEN 1 ELSE 0
     END) AS correct_credit_entries,
@@ -52,11 +61,15 @@ SELECT
              WHEN l.entry_type = 'DEBIT'
               AND l.amount_paisa = t.amount_paisa
               AND (
-                 (t.transaction_type = 'DEPOSIT'
-                  AND l.account_id = 'BANK_CASH')
+                 (
+                    t.transaction_type IN ('DEPOSIT', 'OPENING_BALANCE')
+                    AND l.account_id = 'BANK_CASH'
+                 )
                  OR
-                 (t.transaction_type IN ('WITHDRAWAL', 'TRANSFER')
-                  AND l.account_id = t.from_account_id)
+                 (
+                    t.transaction_type IN ('WITHDRAWAL', 'TRANSFER')
+                    AND l.account_id = t.from_account_id
+                 )
               )
              THEN 1 ELSE 0
          END) = 1
@@ -64,11 +77,15 @@ SELECT
              WHEN l.entry_type = 'CREDIT'
               AND l.amount_paisa = t.amount_paisa
               AND (
-                 (t.transaction_type IN ('DEPOSIT', 'TRANSFER')
-                  AND l.account_id = t.to_account_id)
+                 (
+                    t.transaction_type IN ('DEPOSIT', 'TRANSFER', 'OPENING_BALANCE')
+                    AND l.account_id = t.to_account_id
+                 )
                  OR
-                 (t.transaction_type = 'WITHDRAWAL'
-                  AND l.account_id = 'BANK_CASH')
+                 (
+                    t.transaction_type = 'WITHDRAWAL'
+                    AND l.account_id = 'BANK_CASH'
+                 )
               )
              THEN 1 ELSE 0
          END) = 1
