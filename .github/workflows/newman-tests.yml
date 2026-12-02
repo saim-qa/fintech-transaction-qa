@@ -48,6 +48,9 @@ jobs:
       - name: Run Newman tests
         run: npm test
 
+      - name: Run Ledger Reconciliation
+        run: npm run reconcile
+
       - name: Upload HTML test report
         if: always()
         uses: actions/upload-artifact@v7
