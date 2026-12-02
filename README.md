@@ -1,5 +1,7 @@
 # FinTech Transaction API – QA Automation Project
 
+[![FinTech API Automation](https://github.com/saim-qa/fintech-transaction-qa/actions/workflows/newman-tests.yml/badge.svg?branch=main)](https://github.com/saim-qa/fintech-transaction-qa/actions/workflows/newman-tests.yml)
+
 A simulated banking API built to demonstrate practical software quality assurance, API automation, financial transaction validation, database reconciliation, and continuous integration.
 
 This project covers more than checking API status codes. It verifies whether financial transactions are processed correctly, whether ledger records remain consistent, and whether automated checks detect data integrity problems.
